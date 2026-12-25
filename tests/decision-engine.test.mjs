@@ -270,3 +270,36 @@ test('7. GPS Haversine snapping (<= 650m vs custom origin > 650m)', () => {
   assert.equal(far.hubDistances[0].id, '台北車站');
   assert.ok(haversineMeters(25.0422, 121.5082, 25.0478, 121.5170) > 650);
 });
+
+test('8. Origin snapped to 文林國小潭興街 still offers outbound plans boarding at 家樂福公司', () => {
+  const snap = buildDemoSnapshot({ weatherPreset: 'comfort' }, FIXED_NOW);
+
+  const yd = evaluateAndRankPlans(DEFAULT_PLANS, snap, {
+    origin: '文林國小潭興街',
+    destId: 'yadong',
+    strategy: 'fastest',
+    nowDate: FIXED_NOW
+  }).ranked;
+  assert.ok(yd.some((p) => p.id === 'out_yd_843'));
+  assert.ok(yd.some((p) => p.id === 'out_yd_712'));
+  assert.equal(yd.find((p) => p.id === 'out_yd_843').legResults[0].stopName, '家樂福公司');
+
+  const tpe = evaluateAndRankPlans(DEFAULT_PLANS, snap, {
+    origin: '文林國小潭興街',
+    destId: 'tpe',
+    strategy: 'fastest',
+    nowDate: FIXED_NOW
+  }).ranked;
+  assert.ok(tpe.some((p) => p.id === 'out_tpe_843_bl'));
+  assert.ok(tpe.some((p) => p.id === 'out_tpe_858_tra'));
+
+  const xt = evaluateAndRankPlans(DEFAULT_PLANS, snap, {
+    origin: '文林國小潭興街',
+    destId: 'xingtian',
+    strategy: 'fastest',
+    nowDate: FIXED_NOW
+  }).ranked;
+  assert.ok(xt.some((p) => p.id === 'out_o_985_line'));
+  assert.ok(xt.some((p) => p.id === 'out_xt_843_bl_o'));
+});
+

@@ -778,7 +778,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_tpe_843_bl',
     destId: 'tpe',
-    origins: ['家樂福公司', '亞東醫院站', '府中站'],
+    origins: ['家樂福公司', '文林國小潭興街', '亞東醫院站', '府中站'],
     title: '843 → 亞東醫院／府中 → 板南線',
     category: 'primary',
     isBackup: false,
@@ -813,7 +813,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_tpe_858_tra',
     destId: 'tpe',
-    origins: ['家樂福公司', '樹林火車站'],
+    origins: ['家樂福公司', '文林國小潭興街', '樹林火車站'],
     title: '858 → 樹林後站 → 台鐵北上',
     category: 'primary',
     isBackup: false,
@@ -886,7 +886,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_o_985_line',
     destId: 'xingtian',
-    origins: ['家樂福公司', '迴龍站'],
+    origins: ['家樂福公司', '文林國小潭興街', '迴龍站'],
     title: '985 → 迴龍 → 中和新蘆線',
     category: 'primary',
     isBackup: false,
@@ -922,7 +922,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_xt_843_bl_o',
     destId: 'xingtian',
-    origins: ['家樂福公司'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '843 → 亞東醫院 → 忠孝新生轉橘線',
     category: 'primary',
     isBackup: false,
@@ -957,7 +957,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_zx_843_bl',
     destId: 'zhongxiao',
-    origins: ['家樂福公司'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '843 → 亞東醫院 → 板南線忠孝新生',
     category: 'primary',
     isBackup: false,
@@ -992,7 +992,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_mq_985_o',
     destId: 'minquan',
-    origins: ['家樂福公司', '迴龍站'],
+    origins: ['家樂福公司', '文林國小潭興街', '迴龍站'],
     title: '985 → 迴龍 → 民權西路',
     category: 'primary',
     isBackup: false,
@@ -1028,7 +1028,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_yd_843',
     destId: 'yadong',
-    origins: ['家樂福公司'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '843 直達亞東醫院',
     category: 'primary',
     isBackup: false,
@@ -1053,7 +1053,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_yd_712',
     destId: 'yadong',
-    origins: ['家樂福公司'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '712 備案往亞東醫院',
     category: 'backup_843',
     isBackup: true,
