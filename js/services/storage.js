@@ -55,6 +55,7 @@ export function defaultPrefs() {
     showBackup: true,
     dataMode: 'demo', // 'demo' | 'live'
     destinations: DEFAULT_DESTINATIONS.map((d) => ({ ...d })),
+    destUsage: {},
     walkOverrides: { ...DEFAULT_WALK_OVERRIDES }
   };
 }
@@ -69,6 +70,9 @@ export function loadPrefs() {
     destinations: Array.isArray(saved.destinations) && saved.destinations.length
       ? saved.destinations
       : base.destinations,
+    destUsage: saved.destUsage && typeof saved.destUsage === 'object'
+      ? { ...saved.destUsage }
+      : {},
     walkOverrides: {
       ...base.walkOverrides,
       ...(saved.walkOverrides && typeof saved.walkOverrides === 'object' ? saved.walkOverrides : {})

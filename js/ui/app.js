@@ -35,7 +35,8 @@ import {
 import {
   resolveGpsOrigin,
   classifyWeather,
-  evaluateAndRankPlans
+  evaluateAndRankPlans,
+  sortDestinations
 } from '../engine/decision.js';
 import {
   buildGoogleMapsTransitUrl,
@@ -529,7 +530,8 @@ function renderOrigin() {
       prefs.originFromGps = false;
       prefs.originCoords = null;
       if ((nextOrigin === '家樂福公司' || nextOrigin === '文林國小潭興街') && prefs.selectedDestId === 'home') {
-        prefs.selectedDestId = 'tpe';
+        const sorted = sortDestinations(prefs.destinations, { origin: nextOrigin, destUsage: prefs.destUsage });
+        prefs.selectedDestId = sorted[0]?.id || 'tpe';
       } else if (nextOrigin !== '家樂福公司' && nextOrigin !== '文林國小潭興街' && prefs.selectedDestId !== 'home' && nextOrigin !== '樹林火車站' && nextOrigin !== '迴龍站' && nextOrigin !== '亞東醫院站' && nextOrigin !== '府中站') {
         prefs.selectedDestId = 'home';
       }
@@ -571,6 +573,10 @@ function handleGpsLocate() {
       if (resolved.snapped) {
         prefs.origin = resolved.origin;
         prefs.originCustom = false;
+        if ((resolved.origin === '家樂福公司' || resolved.origin === '文林國小潭興街') && prefs.selectedDestId === 'home') {
+          const sorted = sortDestinations(prefs.destinations, { origin: resolved.origin, destUsage: prefs.destUsage });
+          prefs.selectedDestId = sorted[0]?.id || 'tpe';
+        }
         showToast(`已自動定位至最近站點：${resolved.origin}（約 ${resolved.distanceM}m）`);
       } else {
         prefs.origin = resolved.origin;
@@ -591,17 +597,31 @@ function handleGpsLocate() {
   );
 }
 
+function bumpDestUsage(destId) {
+  if (!destId) return;
+  if (!prefs.destUsage || typeof prefs.destUsage !== 'object') {
+    prefs.destUsage = {};
+  }
+  prefs.destUsage[destId] = (Number(prefs.destUsage[destId]) || 0) + 1;
+}
+
 function renderDestAndStrategy() {
   const destEl = document.getElementById('destPills');
   if (!prefs.destinations.some((d) => d.id === prefs.selectedDestId)) {
     prefs.selectedDestId = prefs.destinations[0]?.id || 'home';
   }
-  destEl.innerHTML = prefs.destinations.map((d) => `
+  const orderedDestinations = sortDestinations(prefs.destinations, {
+    origin: prefs.origin,
+    destUsage: prefs.destUsage
+  });
+  destEl.innerHTML = orderedDestinations.map((d) => `
     <button type="button" role="tab" aria-selected="${d.id === prefs.selectedDestId}" class="dest-pill ${d.id === prefs.selectedDestId ? 'active' : ''}" data-dest="${escapeHtml(d.id)}">${escapeHtml(d.label)}</button>
   `).join('');
   destEl.querySelectorAll('.dest-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
-      prefs.selectedDestId = btn.dataset.dest;
+      const destId = btn.dataset.dest;
+      prefs.selectedDestId = destId;
+      bumpDestUsage(destId);
       savePrefs(prefs);
       renderDecision();
     });
@@ -688,6 +708,8 @@ function renderOtherOriginCard() {
 
 function startBoardedTrip(plan) {
   const dest = getSelectedDest();
+  bumpDestUsage(prefs.selectedDestId);
+  savePrefs(prefs);
   const leg1 = plan.legResults[0];
   const leg2 = plan.legResults[1] || null;
   activeTrip = {

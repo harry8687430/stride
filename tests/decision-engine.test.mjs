@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   DEFAULT_PLANS,
+  DEFAULT_DESTINATIONS,
   YOUBIKE_STATIONS,
   BUS_ROUTES
 } from '../js/config/routes.js';
@@ -20,7 +21,8 @@ import {
   classifyWeather,
   classifyBuffer,
   evaluatePlan,
-  evaluateAndRankPlans
+  evaluateAndRankPlans,
+  sortDestinations
 } from '../js/engine/decision.js';
 
 const FIXED_NOW = new Date('2026-12-25T10:00:00+08:00');
@@ -334,5 +336,26 @@ test('9. TRA headway fallback keeps transfer plans available and h_tpe_tra_walk 
   assert.equal(traWalk.contextTag, '公車久候・火車走回家');
   assert.match(traWalk.legResults[0].statusText, /分後發車/);
 });
+
+test('10. Destination pills sort by selection frequency while pushing current-origin destination last', () => {
+  const usage = { home: 12, yadong: 7, tpe: 3, xingtian: 1 };
+
+  // Outside home: most-used ('home') is first, then 'yadong', 'tpe', 'xingtian'
+  const fromShulin = sortDestinations(DEFAULT_DESTINATIONS, { origin: '樹林火車站', destUsage: usage });
+  assert.equal(fromShulin[0].id, 'home');
+  assert.equal(fromShulin[1].id, 'yadong');
+  assert.equal(fromShulin[2].id, 'tpe');
+
+  // Departing from home (家樂福公司 or 文林國小潭興街): 'home' moves to the very end, 'yadong' becomes first
+  const fromHome = sortDestinations(DEFAULT_DESTINATIONS, { origin: '文林國小潭興街', destUsage: usage });
+  assert.equal(fromHome[0].id, 'yadong');
+  assert.equal(fromHome[fromHome.length - 1].id, 'home');
+
+  // Departing from 台北車站: 'home' is first, 'tpe' moves to the very end
+  const fromTpe = sortDestinations(DEFAULT_DESTINATIONS, { origin: '台北車站', destUsage: usage });
+  assert.equal(fromTpe[0].id, 'home');
+  assert.equal(fromTpe[fromTpe.length - 1].id, 'tpe');
+});
+
 
 

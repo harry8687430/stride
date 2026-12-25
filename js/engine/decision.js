@@ -513,3 +513,31 @@ export function evaluateAndRankPlans(plans, snapshot, { origin, destId, strategy
     ranked: rankPlans(evaluated, { strategy, weatherInfo, snapshot })
   };
 }
+
+const ORIGIN_SELF_DEST = {
+  '家樂福公司': 'home',
+  '文林國小潭興街': 'home',
+  '台北車站': 'tpe',
+  '行天宮站': 'xingtian',
+  '忠孝新生站': 'zhongxiao',
+  '民權西路站': 'minquan',
+  '亞東醫院站': 'yadong'
+};
+
+export function sortDestinations(destinations, { origin = '', destUsage = {} } = {}) {
+  const selfDestId = ORIGIN_SELF_DEST[origin] || null;
+  return destinations
+    .map((d, index) => ({
+      dest: d,
+      index,
+      isSelf: selfDestId !== null && d.id === selfDestId,
+      count: Number(destUsage?.[d.id]) || 0
+    }))
+    .sort((a, b) => {
+      if (a.isSelf !== b.isSelf) return a.isSelf ? 1 : -1;
+      if (b.count !== a.count) return b.count - a.count;
+      return a.index - b.index;
+    })
+    .map((item) => item.dest);
+}
+
