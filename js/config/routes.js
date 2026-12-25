@@ -437,6 +437,37 @@ export const DEFAULT_PLANS = [
     ]
   },
   {
+    id: 'h_tpe_tra_walk',
+    destId: 'home',
+    origins: ['台北車站', '忠孝新生站'],
+    title: '台鐵 → 樹林 → 步行回家',
+    category: 'tra_walk',
+    isBackup: true,
+    legs: [
+      {
+        type: 'tra',
+        stationId: '1000',
+        traDir: 'south',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '南下往 樹林／中壢／新竹',
+        stopHint: '台北車站 第 3 月台（南下順行／奇數車次）',
+        walkMin: 5,
+        rideMin: 18,
+        headwayMin: 14
+      },
+      {
+        type: 'walk',
+        displayName: '步行回家',
+        lineClass: 'walk',
+        directionText: '樹林後站 → 家樂福公司',
+        stopHint: '公車要等太久或沒 YouBike 時直接走回家',
+        walkMin: 18,
+        rideMin: 0
+      }
+    ]
+  },
+  {
     id: 'h_tpe_tra_b38',
     destId: 'home',
     origins: ['台北車站', '忠孝新生站'],

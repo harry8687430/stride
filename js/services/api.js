@@ -409,7 +409,7 @@ function buildBusFilterPath() {
 
 function buildTraPath() {
   const qs = new URLSearchParams({
-    $filter: "StationID eq '1000' or StationID eq '1040'",
+    $filter: "StationID eq '1000' or StationID eq '1020' or StationID eq '1040'",
     $format: 'JSON'
   });
   return `/v3/Rail/TRA/StationLiveBoard?${qs.toString()}`;

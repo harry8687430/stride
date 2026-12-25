@@ -232,16 +232,29 @@ export function evaluatePlan(plan, snapshot, options = {}) {
       };
     }
 
-    // TRA live leg
+    // TRA live leg (falls back to headway estimation if StationLiveBoard has no train >= arriveStopAt)
     if (leg.type === 'tra') {
+      const hasTraMap = Boolean(snapshot?.traMap?.[leg.stationId]);
       const list = snapshot?.traMap?.[leg.stationId]?.[leg.traDir] || [];
       const catchable = list.find((t) => t.effectiveDepMin >= arriveStopAt);
       const firstTrain = list[0] || null;
 
       if (!catchable) {
-        if (!unavailableReason) unavailableReason = '暫無可銜接的台鐵班次';
-        const fallbackBoard = arriveStopAt + hw;
+        if (!hasTraMap && !unavailableReason) {
+          unavailableReason = '暫無台鐵即時資料';
+        }
+        let fallbackBoard = arriveStopAt + Math.round(hw / 2);
+        if (list.length > 0) {
+          const lastDep = list[list.length - 1].effectiveDepMin;
+          fallbackBoard = lastDep + hw;
+          while (fallbackBoard < arriveStopAt) fallbackBoard += hw;
+        }
+        const waitAtStop = Math.max(0, fallbackBoard - arriveStopAt);
         const alightAt = fallbackBoard + ride;
+        totalWait += waitAtStop;
+        if (idx > 0) {
+          minTransferBuffer = minTransferBuffer === null ? waitAtStop : Math.min(minTransferBuffer, waitAtStop);
+        }
         currentTime = alightAt + extraWalk;
         return {
           ...leg,
@@ -249,14 +262,17 @@ export function evaluatePlan(plan, snapshot, options = {}) {
           extraWalkMin: extraWalk,
           arriveStopAt,
           boardAt: fallbackBoard,
-          waitAtStop: hw,
+          waitAtStop,
           alightAt,
           delayMin: 0,
-          missedFirst: false,
-          boardClock: '--:--',
-          alightClock: '--:--',
-          bufferStatus: null,
-          statusText: '暫無即時班次',
+          missedFirst: list.length > 0,
+          isEstimated: true,
+          boardClock: hasTraMap ? formatClock(nowDate, fallbackBoard) : '--:--',
+          alightClock: hasTraMap ? formatClock(nowDate, alightAt) : '--:--',
+          bufferStatus: idx > 0 && hasTraMap ? classifyBuffer(waitAtStop) : null,
+          statusText: hasTraMap
+            ? `約 ${fallbackBoard} 分後（即時看板尚無較晚班次，依約每 ${hw} 分估算）`
+            : '暫無台鐵即時班次',
           trainInfo: null
         };
       }
@@ -277,6 +293,7 @@ export function evaluatePlan(plan, snapshot, options = {}) {
       }
       currentTime = alightAt + extraWalk;
 
+      const depEtaText = boardAt <= 1 ? '即將發車' : `約 ${boardAt} 分後發車`;
       return {
         ...leg,
         walkMin: walk,
@@ -287,11 +304,12 @@ export function evaluatePlan(plan, snapshot, options = {}) {
         alightAt,
         delayMin,
         missedFirst,
+        isEstimated: false,
         boardClock: formatClock(nowDate, boardAt),
         alightClock: formatClock(nowDate, alightAt),
         bufferStatus: idx > 0 ? classifyBuffer(waitAtStop) : null,
         trainInfo: catchable,
-        statusText: `${catchable.trainType} ${catchable.trainNo}（表定 ${catchable.scheduledTime}${delayMin > 0 ? `，誤點 +${delayMin} 分` : '，準點'}）`
+        statusText: `${depEtaText} · ${catchable.trainType} ${catchable.trainNo}（表定 ${catchable.scheduledTime}${delayMin > 0 ? `，誤點 +${delayMin} 分` : '，準點'}）`
       };
     }
 
@@ -343,8 +361,8 @@ export function evaluatePlan(plan, snapshot, options = {}) {
     currentTime = alightAt + extraWalk;
 
     const statusText = missedFirst
-      ? `前班約 ${firstEst} 分到站恐趕不上，已改估下一班`
-      : (firstEst <= 1 ? '進站中' : `約 ${firstEst} 分後到站`);
+      ? `前班約 ${firstEst} 分到站恐趕不上，下班約 ${boardAt} 分後來`
+      : (firstEst <= 1 ? `進站中（約 ${firstEst} 分）` : `約 ${firstEst} 分後來`);
 
     return {
       ...leg,
@@ -442,6 +460,8 @@ export function rankPlans(evaluated, { strategy = 'fastest', weatherInfo = null,
       contextTag = '無858/859・三東紡織少步行';
     } else if (p.category === 'backup_843' && noGood843) {
       contextTag = '843 久候・替代備案';
+    } else if (p.category === 'tra_walk' && noGood858Or859 && !wInfo.isBadWeather) {
+      contextTag = '公車久候・火車走回家';
     }
     return { ...p, contextTag };
   });

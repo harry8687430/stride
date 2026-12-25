@@ -741,10 +741,23 @@ function renderWinnerAndList(ranked) {
   const leg1 = best.legResults[0];
   const stratLabel = STRATEGIES.find((s) => s.id === prefs.strategy)?.label || '最快抵達';
 
-  const bestTags = [
+  const bestTags = [];
+  if (!best.unavailableReason && leg1.boardClock !== '--:--') {
+    if (leg1.type === 'bus' || leg1.type === 'tra') {
+      const etaLabel = leg1.boardAt <= 1
+        ? `${leg1.displayName} 即將進站`
+        : `${leg1.displayName} 約 ${leg1.boardAt} 分後來（${leg1.boardClock}）`;
+      bestTags.push(`<span class="metric-tag ok tabular">${escapeHtml(etaLabel)}</span>`);
+    } else if (leg1.type === 'mrt') {
+      bestTags.push(`<span class="metric-tag tabular">${escapeHtml(leg1.displayName)} 約 ${leg1.boardAt} 分後發車</span>`);
+    } else if (leg1.type === 'ubike') {
+      bestTags.push('<span class="metric-tag ok">YouBike 可立即借車</span>');
+    }
+  }
+  bestTags.push(
     `<span class="metric-tag tabular">步行 ${best.totalWalk} 分</span>`,
     `<span class="metric-tag tabular">等待 ${best.totalWait} 分</span>`
-  ];
+  );
   if (best.isTransfer && best.minTransferBuffer !== null) {
     const bLevel = best.minTransferBuffer >= 5 ? 'ok' : best.minTransferBuffer >= 2 ? 'warn' : 'danger';
     bestTags.push(`<span class="metric-tag ${bLevel} tabular">轉乘緩衝 ${best.minTransferBuffer} 分</span>`);
@@ -800,6 +813,21 @@ function renderWinnerAndList(ranked) {
             ? `<a class="btn-link" href="${escapeHtml(OFFICIAL_FALLBACK_LINKS.youbike)}" target="_blank" rel="noopener noreferrer">YouBike 地圖 ↗</a>`
             : '';
 
+      let timeHead = `${escapeHtml(lr.boardClock)} 發`;
+      let timeSub = `${escapeHtml(lr.alightClock)} 到`;
+      if (lr.boardClock !== '--:--') {
+        if (lr.type === 'bus' || lr.type === 'tra') {
+          timeHead = lr.boardAt <= 1 ? '即將進站' : `${lr.boardAt} 分後來`;
+          timeSub = `${escapeHtml(lr.boardClock)} 發 → ${escapeHtml(lr.alightClock)} 到`;
+        } else if (lr.type === 'mrt') {
+          timeHead = `約 ${lr.boardAt} 分後`;
+          timeSub = `${escapeHtml(lr.boardClock)} 發 → ${escapeHtml(lr.alightClock)} 到`;
+        } else {
+          timeHead = `${escapeHtml(lr.boardClock)} 出發`;
+          timeSub = `${escapeHtml(lr.alightClock)} 到`;
+        }
+      }
+
       return `
         <div class="leg-row">
           ${transferNote}
@@ -814,8 +842,8 @@ function renderWinnerAndList(ranked) {
               <div class="leg-stop">${escapeHtml(lr.stopHint)}${lr.avoidText ? ` · ${escapeHtml(lr.avoidText)}` : ''}</div>
             </div>
             <div class="leg-times tabular">
-              <strong>${escapeHtml(lr.boardClock)} 發</strong>
-              <span>${escapeHtml(lr.alightClock)} 到</span>
+              <strong>${timeHead}</strong>
+              <span>${timeSub}</span>
             </div>
           </div>
           <div class="leg-foot">

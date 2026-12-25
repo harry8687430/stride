@@ -303,3 +303,36 @@ test('8. Origin snapped to 文林國小潭興街 still offers outbound plans boa
   assert.ok(xt.some((p) => p.id === 'out_xt_843_bl_o'));
 });
 
+test('9. TRA headway fallback keeps transfer plans available and h_tpe_tra_walk activates when buses are slow', () => {
+  // Case A: StationLiveBoard at 1040 only has a train at +5m, while 858 arrives at +15m
+  const sparseTraSnap = buildDemoSnapshot({ weatherPreset: 'comfort' }, FIXED_NOW);
+  sparseTraSnap.traMap['1040'].north = [
+    { trainNo: '1182', trainType: '區間車', endingStation: '基隆', scheduledTime: '10:05', delayMin: 0, effectiveDepMin: 5, platform: '1' }
+  ];
+  const outTpe = evaluateAndRankPlans(DEFAULT_PLANS, sparseTraSnap, {
+    origin: '家樂福公司',
+    destId: 'tpe',
+    strategy: 'fastest',
+    nowDate: FIXED_NOW
+  }).ranked;
+  const traOut = outTpe.find((p) => p.id === 'out_tpe_858_tra');
+  assert.equal(traOut.unavailableReason, null);
+  assert.equal(traOut.legResults[1].isEstimated, true);
+  assert.ok(traOut.legResults[1].boardAt >= traOut.legResults[1].arriveStopAt);
+
+  // Case B: From 台北車站 when 858/859 are unavailable in comfort weather, 台鐵 → 樹林 → 步行回家 is available & tagged
+  const noBusSnap = buildDemoSnapshot({ miss858: true, weatherPreset: 'comfort', noRearYouBike: true }, FIXED_NOW);
+  const homeRes = evaluateAndRankPlans(DEFAULT_PLANS, noBusSnap, {
+    origin: '台北車站',
+    destId: 'home',
+    strategy: 'fastest',
+    nowDate: FIXED_NOW
+  }).ranked;
+  const traWalk = homeRes.find((p) => p.id === 'h_tpe_tra_walk');
+  assert.ok(traWalk);
+  assert.equal(traWalk.unavailableReason, null);
+  assert.equal(traWalk.contextTag, '公車久候・火車走回家');
+  assert.match(traWalk.legResults[0].statusText, /分後發車/);
+});
+
+
