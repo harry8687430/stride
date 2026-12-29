@@ -480,6 +480,33 @@ test('13. TRA DailyStationTimetable merges live DelayTime and filters trains tha
   assert.equal(merged['1000'].south[1].trainNo, '1183');
 });
 
+test('14. Bus ETA subtracts TDX UpdateTime lag + floors minutes, and 府中站 queries 館前西路口', () => {
+  const rows = [
+    {
+      RouteName: { Zh_tw: '843' },
+      StopName: { Zh_tw: '捷運亞東醫院站' },
+      Direction: 1,
+      StopStatus: 0,
+      EstimateTime: 1050, // 17.5m as of 90s ago -> 960s remaining -> floor = 16m
+      UpdateTime: new Date(FIXED_NOW.getTime() - 90 * 1000).toISOString()
+    }
+  ];
+  const busMap = parseTdxBusEstimates(rows, FIXED_NOW);
+  assert.equal(busMap[busEntryKey('843', 1, '捷運亞東醫院站')].estimateMin, 16);
+
+  const snap = buildDemoSnapshot({ weatherPreset: 'comfort' }, FIXED_NOW);
+  const fzHome = evaluateAndRankPlans(DEFAULT_PLANS, snap, {
+    origin: '府中站',
+    destId: 'home',
+    strategy: 'least_walk',
+    nowDate: FIXED_NOW
+  }).ranked;
+  const fz843 = fzHome.find((p) => p.id === 'h_fz_843');
+  assert.ok(fz843);
+  assert.equal(fz843.legResults[0].stopName, '館前西路口');
+});
+
+
 
 
 

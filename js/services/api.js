@@ -60,7 +60,7 @@ function minutesUntilIso(isoStr, nowDate = new Date()) {
   if (!isoStr || typeof isoStr !== 'string') return null;
   const parsed = Date.parse(isoStr);
   if (Number.isNaN(parsed)) return null;
-  return Math.max(0, Math.round((parsed - nowDate.getTime()) / 60000));
+  return Math.max(0, Math.floor((parsed - nowDate.getTime()) / 60000));
 }
 
 export function busEntryKey(tdxRouteName, direction, stopName) {
@@ -69,7 +69,8 @@ export function busEntryKey(tdxRouteName, direction, stopName) {
 
 /**
  * Parse TDX Bus EstimatedTimeOfArrival (N1) JSON rows.
- * EstimateTime is in seconds; StopStatus: 0 normal, 1 not departed, 2 detour, 3 last bus passed, 4 not operating.
+ * EstimateTime is in seconds as of SrcUpdateTime/UpdateTime; subtract elapsed lag (up to 180s)
+ * and floor to minutes to stay aligned with Bus+ / eBus.
  */
 export function parseTdxBusEstimates(rows, nowDate = new Date()) {
   const busMap = {};
@@ -82,15 +83,21 @@ export function parseTdxBusEstimates(rows, nowDate = new Date()) {
     if (!routeName || !stopName || !Number.isFinite(direction)) continue;
 
     const status = Number.isFinite(Number(row?.StopStatus)) ? Number(row.StopStatus) : 0;
+    const refTs = Date.parse(row?.SrcUpdateTime || row?.UpdateTime || '');
+    const elapsedSec = Number.isNaN(refTs)
+      ? 0
+      : Math.max(0, Math.min(180, (nowDate.getTime() - refTs) / 1000));
+
+    const toCountdownMin = (rawSec) => Math.max(0, Math.floor((Number(rawSec) - elapsedSec) / 60));
     const candidates = [];
 
     if (status === 0 && Number.isFinite(Number(row?.EstimateTime))) {
-      candidates.push(Math.max(0, Math.round(Number(row.EstimateTime) / 60)));
+      candidates.push(toCountdownMin(row.EstimateTime));
     }
     if (Array.isArray(row?.Estimates)) {
       for (const est of row.Estimates) {
         if (Number.isFinite(Number(est?.EstimateTime))) {
-          candidates.push(Math.max(0, Math.round(Number(est.EstimateTime) / 60)));
+          candidates.push(toCountdownMin(est.EstimateTime));
         }
       }
     }
@@ -532,10 +539,8 @@ async function fetchTdxJson(pathWithQuery, creds, token) {
 
 function buildBusFilterPath() {
   const filter = TDX_BUS_ROUTE_NAMES.map((name) => `RouteName/Zh_tw eq '${name}'`).join(' or ');
-  const select = 'RouteName,StopName,Direction,EstimateTime,StopStatus,NextBusTime,PlateNumb,IsLastBus,UpdateTime';
   const qs = new URLSearchParams({
     $filter: filter,
-    $select: select,
     $format: 'JSON'
   });
   return `/v2/Bus/EstimatedTimeOfArrival/City/NewTaipei?${qs.toString()}`;
@@ -800,8 +805,9 @@ export function buildDemoSnapshot(scenarios = {}, nowDate = new Date()) {
   put(makeBus('藍38', 1, '樹林後火車站', 6, '401-U5'));
   put(makeBus('橘26', 0, '樹林後火車站', 8, 'KKA-7512'));
 
-  // Homebound from 捷運亞東醫院站
+  // Homebound from 捷運亞東醫院站 / 府中站(館前西路口)
   put(makeBus('843', 1, '捷運亞東醫院站', miss843 ? 35 : 6, 'KKA-1971'));
+  put(makeBus('843', 1, '館前西路口', miss843 ? 31 : 2, 'KKA-1971'));
   put(makeBus('712', 1, '捷運亞東醫院站', 10, 'KKA-7513'));
   put(makeBus('藍37', 1, '捷運亞東醫院站', 13, '417-U5'));
 
@@ -824,7 +830,15 @@ export function buildDemoSnapshot(scenarios = {}, nowDate = new Date()) {
       ],
       north: []
     },
-    '1020': { south: [], north: [] },
+    '1020': {
+      south: [
+        { trainNo: '1181', trainType: '區間車', endingStation: '苗栗', scheduledTime: addMinutesClock(nowDate, 17), delayMin: 1 + extraDelay, effectiveDepMin: 18 + extraDelay, platform: '2' },
+        { trainNo: '1183', trainType: '區間車', endingStation: '新竹', scheduledTime: addMinutesClock(nowDate, 31), delayMin: extraDelay, effectiveDepMin: 31 + extraDelay, platform: '2' }
+      ],
+      north: [
+        { trainNo: '1182', trainType: '區間車', endingStation: '基隆', scheduledTime: addMinutesClock(nowDate, 23), delayMin: 1 + extraDelay, effectiveDepMin: 24 + extraDelay, platform: '1' }
+      ]
+    },
     '1040': {
       south: [],
       north: [

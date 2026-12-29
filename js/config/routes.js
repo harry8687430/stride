@@ -865,11 +865,11 @@ export const DEFAULT_PLANS = [
     ]
   },
 
-  // ============== 回家（從亞東醫院站／府中站） ==============
+  // ============== 回家（從亞東醫院站） ==============
   {
     id: 'h_yz_843',
     destId: 'home',
-    origins: ['亞東醫院站', '府中站'],
+    origins: ['亞東醫院站'],
     title: '843 直達家樂福公司',
     category: 'primary',
     isBackup: false,
@@ -883,7 +883,7 @@ export const DEFAULT_PLANS = [
         lineClass: 'bus',
         directionText: '往 樹林藝文綜合行政大樓',
         avoidText: '非往捷運府中站',
-        stopHint: '確認車頭顯示「往樹林」，家樂福公司直達',
+        stopHint: '捷運亞東醫院站往樹林側 · 家樂福公司直達',
         walkKey: 'yadongTransferWalk',
         walkMin: 3,
         rideMin: 17,
@@ -894,7 +894,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'h_yz_712',
     destId: 'home',
-    origins: ['亞東醫院站', '府中站'],
+    origins: ['亞東醫院站'],
     title: '712 備案（843 來不及）',
     category: 'backup_843',
     isBackup: true,
@@ -922,7 +922,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'h_yz_b37',
     destId: 'home',
-    origins: ['亞東醫院站', '府中站'],
+    origins: ['亞東醫院站'],
     title: '藍37 備案（843 來不及）',
     category: 'backup_843',
     isBackup: true,
@@ -943,6 +943,117 @@ export const DEFAULT_PLANS = [
         walkMin: 3,
         rideMin: 24,
         headwayMin: 18
+      }
+    ]
+  },
+
+  // ============== 回家（從府中站） ==============
+  {
+    id: 'h_fz_843',
+    destId: 'home',
+    origins: ['府中站'],
+    title: '843 直達家樂福公司（館前西路口）',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '843',
+        direction: 1,
+        stopName: '館前西路口',
+        displayName: '843',
+        lineClass: 'bus',
+        directionText: '往 樹林藝文綜合行政大樓',
+        avoidText: '非往捷運府中站',
+        stopHint: '府中站旁「館前西路口」起站上車 · 家樂福公司直達',
+        walkMin: 3,
+        rideMin: 21,
+        headwayMin: 24
+      }
+    ]
+  },
+  {
+    id: 'h_fz_bl_tra_858',
+    destId: 'home',
+    origins: ['府中站'],
+    title: '板南線 → 板橋 → 台鐵 → 樹林 → 858',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '板南線 BL',
+        lineClass: 'mrt-bl',
+        directionText: '往 南港展覽館（板橋站 1 站）',
+        stopHint: '府中站搭 1 站到板橋轉台鐵南下',
+        walkMin: 3,
+        rideMin: 2,
+        headwayMin: 4
+      },
+      {
+        type: 'tra',
+        stationId: '1020',
+        traDir: 'south',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '南下往 樹林／中壢／新竹',
+        stopHint: '板橋火車站南下月台（約 7 分到樹林）',
+        walkMin: 4,
+        rideMin: 7,
+        headwayMin: 10
+      },
+      {
+        type: 'bus',
+        busKey: '858',
+        direction: 0,
+        stopName: '樹林後火車站',
+        displayName: '858',
+        lineClass: 'bus',
+        directionText: '往 桃園酒廠／華亞園區',
+        avoidText: '非往東昇公園',
+        stopHint: '樹林後火車站 → 家樂福公司直達',
+        walkKey: 'shulinTransferWalk',
+        walkMin: 3,
+        rideMin: 10,
+        headwayMin: 15
+      }
+    ]
+  },
+  {
+    id: 'h_fz_bl_712',
+    destId: 'home',
+    origins: ['府中站'],
+    title: '板南線 → 亞東醫院 → 712 備案',
+    category: 'backup_843',
+    isBackup: true,
+    backupFor: ['843'],
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '板南線 BL',
+        lineClass: 'mrt-bl',
+        directionText: '往 亞東醫院／頂埔（1 站）',
+        stopHint: '搭 1 站至亞東醫院站轉 712',
+        walkMin: 3,
+        rideMin: 2,
+        headwayMin: 4
+      },
+      {
+        type: 'bus',
+        busKey: '712',
+        direction: 1,
+        stopName: '捷運亞東醫院站',
+        displayName: '712',
+        lineClass: 'bus',
+        directionText: '往 迴龍／俊興俊安街口',
+        avoidText: '非往捷運亞東醫院站',
+        stopHint: '三東紡織／潭底／武林國小下車走回家',
+        walkKey: 'yadongTransferWalk',
+        extraWalkKey: 'sandongToHomeWalk',
+        walkMin: 3,
+        extraWalkMin: 5,
+        rideMin: 22,
+        headwayMin: 15
       }
     ]
   },
