@@ -578,7 +578,7 @@ export const DEFAULT_PLANS = [
         walkKey: 'yadongTransferWalk',
         walkMin: 4,
         rideMin: 17,
-        headwayMin: 30
+        headwayMin: 24
       }
     ]
   },
@@ -887,7 +887,7 @@ export const DEFAULT_PLANS = [
         walkKey: 'yadongTransferWalk',
         walkMin: 3,
         rideMin: 17,
-        headwayMin: 30
+        headwayMin: 24
       }
     ]
   },
@@ -969,7 +969,7 @@ export const DEFAULT_PLANS = [
         walkKey: 'homeToBusStopWalk',
         walkMin: 2,
         rideMin: 16,
-        headwayMin: 30
+        headwayMin: 24
       },
       {
         type: 'mrt',
@@ -1222,7 +1222,7 @@ export const DEFAULT_PLANS = [
         walkKey: 'homeToBusStopWalk',
         walkMin: 2,
         rideMin: 16,
-        headwayMin: 30
+        headwayMin: 24
       },
       {
         type: 'mrt',

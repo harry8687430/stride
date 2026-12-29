@@ -343,16 +343,39 @@ export function evaluatePlan(plan, snapshot, options = {}) {
       };
     }
 
-    let firstEst = entry.estimateMin;
+    const estimates = Array.isArray(entry.estimatesMin) && entry.estimatesMin.length > 0
+      ? entry.estimatesMin
+      : [entry.estimateMin];
+    const firstEst = estimates[0];
     let missedFirst = false;
     let boardAt = firstEst;
+    let usedRealNextBus = false;
 
     if (firstEst < arriveStopAt) {
-      // Missed the approaching bus; project next headway departure
       missedFirst = true;
-      let nextDep = firstEst + hw;
-      while (nextDep < arriveStopAt) nextDep += hw;
-      boardAt = nextDep;
+      const realNext = estimates.find((m) => m >= arriveStopAt);
+      if (realNext !== undefined) {
+        boardAt = realNext;
+        usedRealNextBus = true;
+      } else {
+        // Estimate effective headway from multi-bus gap or opposite-direction turnaround if available
+        let estHw = hw;
+        if (estimates.length >= 2 && estimates[1] > estimates[0]) {
+          estHw = Math.max(5, estimates[1] - estimates[0]);
+        } else if (leg.busKey === '843' && leg.direction === 1 && leg.stopName === '捷運亞東醫院站') {
+          const oppKey = busEntryKey(BUS_ROUTES['843'].tdxRouteName, 0, '捷運亞東醫院站');
+          const oppEst = snapshot?.busMap?.[oppKey]?.estimateMin;
+          if (Number.isFinite(oppEst) && oppEst > 0) {
+            const turnaroundArrival = oppEst + 22;
+            if (turnaroundArrival > firstEst + 8) {
+              estHw = Math.min(hw, turnaroundArrival - firstEst);
+            }
+          }
+        }
+        let nextDep = firstEst + estHw;
+        while (nextDep < arriveStopAt) nextDep += estHw;
+        boardAt = nextDep;
+      }
     }
 
     const waitAtStop = Math.max(0, boardAt - arriveStopAt);
@@ -363,9 +386,18 @@ export function evaluatePlan(plan, snapshot, options = {}) {
     }
     currentTime = alightAt + extraWalk;
 
-    const statusText = missedFirst
-      ? `前班約 ${firstEst} 分到站恐趕不上，下班約 ${boardAt} 分後來`
-      : (firstEst <= 1 ? `進站中（約 ${firstEst} 分）` : `約 ${firstEst} 分後來`);
+    const missGap = arriveStopAt - firstEst;
+    let statusText;
+    if (missedFirst) {
+      const nearMissPrefix = missGap <= 2
+        ? `前班約 ${firstEst} 分到（僅差 ${missGap} 分，走快點仍有機會）`
+        : `前班約 ${firstEst} 分到站恐趕不上`;
+      statusText = usedRealNextBus
+        ? `${nearMissPrefix}，下下班即時約 ${boardAt} 分後來`
+        : `${nearMissPrefix}，下下班估約 ${boardAt} 分後來`;
+    } else {
+      statusText = firstEst <= 1 ? `進站中（約 ${firstEst} 分）` : `約 ${firstEst} 分後來`;
+    }
 
     return {
       ...leg,

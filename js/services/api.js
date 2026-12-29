@@ -80,20 +80,32 @@ export function parseTdxBusEstimates(rows, nowDate = new Date()) {
     if (!routeName || !stopName || !Number.isFinite(direction)) continue;
 
     const status = Number.isFinite(Number(row?.StopStatus)) ? Number(row.StopStatus) : 0;
-    let estimateMin = null;
+    const candidates = [];
+
     if (status === 0 && Number.isFinite(Number(row?.EstimateTime))) {
-      estimateMin = Math.max(0, Math.round(Number(row.EstimateTime) / 60));
-    } else if (status === 1 && row?.NextBusTime) {
-      estimateMin = minutesUntilIso(row.NextBusTime, nowDate);
-    } else if (status === 0 && row?.NextBusTime) {
-      estimateMin = minutesUntilIso(row.NextBusTime, nowDate);
+      candidates.push(Math.max(0, Math.round(Number(row.EstimateTime) / 60)));
     }
+    if (Array.isArray(row?.Estimates)) {
+      for (const est of row.Estimates) {
+        if (Number.isFinite(Number(est?.EstimateTime))) {
+          candidates.push(Math.max(0, Math.round(Number(est.EstimateTime) / 60)));
+        }
+      }
+    }
+    if (row?.NextBusTime && (status === 0 || status === 1)) {
+      const nextMin = minutesUntilIso(row.NextBusTime, nowDate);
+      if (nextMin !== null) candidates.push(nextMin);
+    }
+
+    const estimatesMin = [...new Set(candidates)].sort((a, b) => a - b);
+    const estimateMin = estimatesMin.length > 0 ? estimatesMin[0] : null;
 
     const entry = {
       routeName,
       direction,
       stopName,
       estimateMin,
+      estimatesMin,
       status,
       nextBusTime: row?.NextBusTime || null,
       plateNumb: row?.PlateNumb || '',
@@ -103,13 +115,19 @@ export function parseTdxBusEstimates(rows, nowDate = new Date()) {
 
     const key = busEntryKey(routeName, direction, stopName);
     const existing = busMap[key];
-    // Prefer entry with active estimate or sooner arrival when duplicate sub-routes exist
-    if (
-      !existing ||
-      (existing.estimateMin === null && entry.estimateMin !== null) ||
-      (existing.estimateMin !== null && entry.estimateMin !== null && entry.estimateMin < existing.estimateMin)
-    ) {
+    // Merge estimates when duplicate sub-routes exist, preferring sooner arrival
+    if (!existing) {
       busMap[key] = entry;
+    } else {
+      const merged = [...new Set([...(existing.estimatesMin || []), ...estimatesMin])].sort((a, b) => a - b);
+      const preferNew =
+        (existing.estimateMin === null && entry.estimateMin !== null) ||
+        (existing.estimateMin !== null && entry.estimateMin !== null && entry.estimateMin < existing.estimateMin);
+      busMap[key] = {
+        ...(preferNew ? entry : existing),
+        estimatesMin: merged,
+        estimateMin: merged.length > 0 ? merged[0] : null
+      };
     }
   }
   return busMap;

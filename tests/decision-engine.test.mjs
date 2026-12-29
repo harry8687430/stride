@@ -402,6 +402,36 @@ test('11. Major OD pairs always return >= 2 plans and fastest vs least_walk diff
   assert.equal(walkZx[0].id, 'out_zx_985_o');
 });
 
+test('12. Bus parser extracts Estimates[] 2nd bus and decision engine uses next-next bus + near-miss hint', () => {
+  const rows = [
+    {
+      RouteName: { Zh_tw: '843' },
+      StopName: { Zh_tw: '捷運亞東醫院站' },
+      Direction: 1,
+      StopStatus: 0,
+      EstimateTime: 24 * 60,
+      Estimates: [
+        { EstimateTime: 24 * 60 },
+        { EstimateTime: 46 * 60 }
+      ]
+    }
+  ];
+  const busMap = parseTdxBusEstimates(rows, FIXED_NOW);
+  assert.deepEqual(busMap[busEntryKey('843', 1, '捷運亞東醫院站')].estimatesMin, [24, 46]);
+
+  const snap = buildDemoSnapshot({ weatherPreset: 'comfort' }, FIXED_NOW);
+  snap.busMap[busEntryKey('843', 1, '捷運亞東醫院站')] = busMap[busEntryKey('843', 1, '捷運亞東醫院站')];
+
+  const bl843 = DEFAULT_PLANS.find((p) => p.id === 'h_tpe_bl_843');
+  const ev = evaluatePlan(bl843, snap, { nowDate: FIXED_NOW });
+  // arriveStopAt = 4+2+16+4 = 26; firstEst = 24 (missed by 2m), real 2nd bus = 46
+  assert.equal(ev.legResults[1].missedFirst, true);
+  assert.equal(ev.legResults[1].boardAt, 46);
+  assert.match(ev.legResults[1].statusText, /僅差 2 分/);
+  assert.match(ev.legResults[1].statusText, /46 分後來/);
+});
+
+
 
 
 
