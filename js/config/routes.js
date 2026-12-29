@@ -695,6 +695,94 @@ export const DEFAULT_PLANS = [
       }
     ]
   },
+  {
+    id: 'h_o_tra_858',
+    destId: 'home',
+    origins: ['行天宮站', '民權西路站'],
+    title: '捷運 → 台北車站 → 台鐵 → 樹林 → 858',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '捷運轉乘',
+        lineClass: 'mrt-r',
+        directionText: '往 台北車站',
+        stopHint: '民權西路搭紅線／行天宮搭橘線至忠孝新生轉板南線到台北車站',
+        walkMin: 3,
+        rideMin: 10,
+        headwayMin: 4
+      },
+      {
+        type: 'tra',
+        stationId: '1000',
+        traDir: 'south',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '南下往 樹林／中壢／新竹',
+        stopHint: '台北車站 第 3 月台（南下順行／奇數車次）',
+        walkMin: 5,
+        rideMin: 18,
+        headwayMin: 14
+      },
+      {
+        type: 'bus',
+        busKey: '858',
+        direction: 0,
+        stopName: '樹林後火車站',
+        displayName: '858',
+        lineClass: 'bus',
+        directionText: '往 桃園酒廠／華亞園區',
+        avoidText: '非往東昇公園',
+        stopHint: '樹林後火車站 → 家樂福公司直達',
+        walkKey: 'shulinTransferWalk',
+        walkMin: 3,
+        rideMin: 10,
+        headwayMin: 15
+      }
+    ]
+  },
+  {
+    id: 'h_o_tra_walk',
+    destId: 'home',
+    origins: ['行天宮站', '民權西路站'],
+    title: '捷運 → 台北車站 → 台鐵 → 步行回家',
+    category: 'tra_walk',
+    isBackup: true,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '捷運轉乘',
+        lineClass: 'mrt-r',
+        directionText: '往 台北車站',
+        stopHint: '搭捷運至台北車站轉台鐵南下',
+        walkMin: 3,
+        rideMin: 10,
+        headwayMin: 4
+      },
+      {
+        type: 'tra',
+        stationId: '1000',
+        traDir: 'south',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '南下往 樹林／中壢／新竹',
+        stopHint: '台北車站 第 3 月台（南下順行／奇數車次）',
+        walkMin: 5,
+        rideMin: 18,
+        headwayMin: 14
+      },
+      {
+        type: 'walk',
+        displayName: '步行回家',
+        lineClass: 'walk',
+        directionText: '樹林後站 → 家樂福公司',
+        stopHint: '公車要等太久時直接走回家',
+        walkMin: 18,
+        rideMin: 0
+      }
+    ]
+  },
 
   // ============== 回家（從迴龍站） ==============
   {
@@ -719,6 +807,60 @@ export const DEFAULT_PLANS = [
         walkMin: 3,
         rideMin: 18,
         headwayMin: 20
+      }
+    ]
+  },
+  {
+    id: 'h_hl_712',
+    destId: 'home',
+    origins: ['迴龍站'],
+    title: '712 → 三東紡織（985 備案）',
+    category: 'backup_843',
+    isBackup: true,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '712',
+        direction: 0,
+        stopName: '捷運迴龍站',
+        displayName: '712',
+        lineClass: 'bus',
+        directionText: '往 捷運亞東醫院站',
+        avoidText: '非往迴龍／俊興俊安街口',
+        stopHint: '捷運迴龍站上車 → 三東紡織下車走回家',
+        walkKey: 'huilongTransferWalk',
+        extraWalkKey: 'sandongToHomeWalk',
+        walkMin: 3,
+        extraWalkMin: 5,
+        rideMin: 22,
+        headwayMin: 15
+      }
+    ]
+  },
+  {
+    id: 'h_hl_o26',
+    destId: 'home',
+    origins: ['迴龍站'],
+    title: '橘26 → 三東紡織／樹林',
+    category: 'sandong_backup',
+    isBackup: true,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '橘26',
+        direction: 1,
+        stopName: '捷運迴龍站',
+        displayName: '橘26',
+        lineClass: 'bus',
+        directionText: '往 東昇公園',
+        avoidText: '非往捷運迴龍站',
+        stopHint: '捷運迴龍站上車 → 三東紡織下車走回家',
+        walkKey: 'huilongTransferWalk',
+        extraWalkKey: 'sandongToHomeWalk',
+        walkMin: 3,
+        extraWalkMin: 5,
+        rideMin: 20,
+        headwayMin: 15
       }
     ]
   },
@@ -809,7 +951,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_tpe_843_bl',
     destId: 'tpe',
-    origins: ['家樂福公司', '文林國小潭興街', '亞東醫院站', '府中站'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '843 → 亞東醫院／府中 → 板南線',
     category: 'primary',
     isBackup: false,
@@ -844,7 +986,7 @@ export const DEFAULT_PLANS = [
   {
     id: 'out_tpe_858_tra',
     destId: 'tpe',
-    origins: ['家樂福公司', '文林國小潭興街', '樹林火車站'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '858 → 樹林後站 → 台鐵北上',
     category: 'primary',
     isBackup: false,
@@ -915,9 +1057,118 @@ export const DEFAULT_PLANS = [
     ]
   },
   {
+    id: 'out_sl_tpe_tra',
+    destId: 'tpe',
+    origins: ['樹林火車站'],
+    title: '台鐵北上直達台北車站',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'tra',
+        stationId: '1040',
+        traDir: 'north',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '北上往 台北／基隆／七堵',
+        stopHint: '樹林火車站 第 1 月台（北上逆行／偶數車次）',
+        walkMin: 3,
+        rideMin: 18,
+        headwayMin: 14
+      }
+    ]
+  },
+  {
+    id: 'out_sl_tpe_b38_bl',
+    destId: 'tpe',
+    origins: ['樹林火車站'],
+    title: '藍38 → 亞東醫院／板橋 → 板南線',
+    category: 'backup_843',
+    isBackup: true,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '藍38',
+        direction: 0,
+        stopName: '樹林後火車站',
+        displayName: '藍38',
+        lineClass: 'bus',
+        directionText: '往 萬坪公園／板橋',
+        avoidText: '非往樹林／文化街二',
+        stopHint: '樹林後火車站上車 → 亞東醫院／板橋轉板南線',
+        walkKey: 'shulinTransferWalk',
+        walkMin: 3,
+        rideMin: 18,
+        headwayMin: 10
+      },
+      {
+        type: 'mrt',
+        displayName: '板南線 BL',
+        lineClass: 'mrt-bl',
+        directionText: '往 南港展覽館',
+        stopHint: '板南線往台北車站月台',
+        walkMin: 3,
+        rideMin: 16,
+        headwayMin: 4
+      }
+    ]
+  },
+  {
+    id: 'out_yz_tpe_bl',
+    destId: 'tpe',
+    origins: ['亞東醫院站', '府中站'],
+    title: '板南線直達台北車站',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '板南線 BL',
+        lineClass: 'mrt-bl',
+        directionText: '往 南港展覽館（台北車站下）',
+        stopHint: '板南線往台北方向月台',
+        walkMin: 3,
+        rideMin: 16,
+        headwayMin: 4
+      }
+    ]
+  },
+  {
+    id: 'out_yz_tpe_tra',
+    destId: 'tpe',
+    origins: ['亞東醫院站', '府中站'],
+    title: '板南線 → 板橋 → 台鐵北上',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '板南線 BL',
+        lineClass: 'mrt-bl',
+        directionText: '往 南港展覽館（板橋站下）',
+        stopHint: '搭至板橋站轉台鐵北上',
+        walkMin: 3,
+        rideMin: 4,
+        headwayMin: 4
+      },
+      {
+        type: 'tra',
+        stationId: '1020',
+        traDir: 'north',
+        displayName: '台鐵北上',
+        lineClass: 'tra',
+        directionText: '北上往 台北／基隆／七堵',
+        stopHint: '板橋火車站北上月台',
+        walkMin: 4,
+        rideMin: 10,
+        headwayMin: 10
+      }
+    ]
+  },
+  {
     id: 'out_o_985_line',
     destId: 'xingtian',
-    origins: ['家樂福公司', '文林國小潭興街', '迴龍站'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '985 → 迴龍 → 中和新蘆線',
     category: 'primary',
     isBackup: false,
@@ -986,6 +1237,94 @@ export const DEFAULT_PLANS = [
     ]
   },
   {
+    id: 'out_xt_858_tra_o',
+    destId: 'xingtian',
+    origins: ['家樂福公司', '文林國小潭興街'],
+    title: '858 → 樹林 → 台鐵 → 台北轉橘線',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '858',
+        direction: 1,
+        stopName: '家樂福公司',
+        displayName: '858',
+        lineClass: 'bus',
+        directionText: '往 東昇公園',
+        avoidText: '非往桃園酒廠／華亞園區',
+        stopHint: '家樂福公司往樹林側站牌',
+        walkKey: 'homeToBusStopWalk',
+        walkMin: 2,
+        rideMin: 10,
+        headwayMin: 15
+      },
+      {
+        type: 'tra',
+        stationId: '1040',
+        traDir: 'north',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '北上往 台北車站',
+        stopHint: '樹林火車站 第 1 月台（北上偶數車次）',
+        walkKey: 'shulinTransferWalk',
+        walkMin: 3,
+        rideMin: 18,
+        headwayMin: 14
+      },
+      {
+        type: 'mrt',
+        displayName: '板南 BL → 橘線 O',
+        lineClass: 'mrt-o',
+        directionText: '台北車站 → 忠孝新生轉往行天宮',
+        stopHint: '台北車站搭板南線至忠孝新生轉橘線',
+        walkMin: 4,
+        rideMin: 11,
+        headwayMin: 4
+      }
+    ]
+  },
+  {
+    id: 'out_hl_xt_mrt',
+    destId: 'xingtian',
+    origins: ['迴龍站'],
+    title: '中和新蘆線直達行天宮',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '中和新蘆線 O',
+        lineClass: 'mrt-o',
+        directionText: '往 南勢角（行天宮下）',
+        stopHint: '捷運迴龍站月台進站',
+        walkMin: 2,
+        rideMin: 28,
+        headwayMin: 6
+      }
+    ]
+  },
+  {
+    id: 'out_hl_xt_r',
+    destId: 'xingtian',
+    origins: ['迴龍站'],
+    title: '中和新蘆線 → 民權西路轉乘',
+    category: 'backup_843',
+    isBackup: true,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '中和新蘆線 O',
+        lineClass: 'mrt-o',
+        directionText: '往 南勢角（行天宮為民權西路後 2 站）',
+        stopHint: '不需下車，直達行天宮站',
+        walkMin: 3,
+        rideMin: 29,
+        headwayMin: 6
+      }
+    ]
+  },
+  {
     id: 'out_zx_843_bl',
     destId: 'zhongxiao',
     origins: ['家樂福公司', '文林國小潭興街'],
@@ -1021,9 +1360,93 @@ export const DEFAULT_PLANS = [
     ]
   },
   {
+    id: 'out_zx_985_o',
+    destId: 'zhongxiao',
+    origins: ['家樂福公司', '文林國小潭興街'],
+    title: '985 → 迴龍 → 橘線直達忠孝新生',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '985',
+        direction: 1,
+        stopName: '家樂福公司',
+        displayName: '985',
+        lineClass: 'bus',
+        directionText: '往 新莊／大安變電所',
+        avoidText: '非往捷運龍山寺站',
+        stopHint: '家樂福公司往迴龍側站牌',
+        walkKey: 'homeToBusStopWalk',
+        walkMin: 2,
+        rideMin: 18,
+        headwayMin: 20
+      },
+      {
+        type: 'mrt',
+        displayName: '中和新蘆線 O',
+        lineClass: 'mrt-o',
+        directionText: '往 南勢角（忠孝新生下）',
+        stopHint: '捷運迴龍站進站，一班直達忠孝新生',
+        walkKey: 'huilongTransferWalk',
+        walkMin: 3,
+        rideMin: 33,
+        headwayMin: 6
+      }
+    ]
+  },
+  {
+    id: 'out_zx_858_tra_bl',
+    destId: 'zhongxiao',
+    origins: ['家樂福公司', '文林國小潭興街'],
+    title: '858 → 樹林 → 台鐵 → 台北轉忠孝新生',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '858',
+        direction: 1,
+        stopName: '家樂福公司',
+        displayName: '858',
+        lineClass: 'bus',
+        directionText: '往 東昇公園',
+        avoidText: '非往桃園酒廠／華亞園區',
+        stopHint: '家樂福公司往樹林側站牌',
+        walkKey: 'homeToBusStopWalk',
+        walkMin: 2,
+        rideMin: 10,
+        headwayMin: 15
+      },
+      {
+        type: 'tra',
+        stationId: '1040',
+        traDir: 'north',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '北上往 台北車站',
+        stopHint: '樹林火車站 第 1 月台（北上偶數車次）',
+        walkKey: 'shulinTransferWalk',
+        walkMin: 3,
+        rideMin: 18,
+        headwayMin: 14
+      },
+      {
+        type: 'mrt',
+        displayName: '板南線 BL',
+        lineClass: 'mrt-bl',
+        directionText: '往 南港展覽館（忠孝新生下）',
+        stopHint: '台北車站轉板南線 2 站即達',
+        walkMin: 4,
+        rideMin: 5,
+        headwayMin: 4
+      }
+    ]
+  },
+  {
     id: 'out_mq_985_o',
     destId: 'minquan',
-    origins: ['家樂福公司', '文林國小潭興街', '迴龍站'],
+    origins: ['家樂福公司', '文林國小潭興街'],
     title: '985 → 迴龍 → 民權西路',
     category: 'primary',
     isBackup: false,
@@ -1051,6 +1474,109 @@ export const DEFAULT_PLANS = [
         stopHint: '捷運迴龍站月台進站',
         walkKey: 'huilongTransferWalk',
         walkMin: 3,
+        rideMin: 25,
+        headwayMin: 6
+      }
+    ]
+  },
+  {
+    id: 'out_mq_858_tra_r',
+    destId: 'minquan',
+    origins: ['家樂福公司', '文林國小潭興街'],
+    title: '858 → 樹林 → 台鐵 → 台北轉紅線',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '858',
+        direction: 1,
+        stopName: '家樂福公司',
+        displayName: '858',
+        lineClass: 'bus',
+        directionText: '往 東昇公園',
+        avoidText: '非往桃園酒廠／華亞園區',
+        stopHint: '家樂福公司往樹林側站牌',
+        walkKey: 'homeToBusStopWalk',
+        walkMin: 2,
+        rideMin: 10,
+        headwayMin: 15
+      },
+      {
+        type: 'tra',
+        stationId: '1040',
+        traDir: 'north',
+        displayName: '台鐵區間車',
+        lineClass: 'tra',
+        directionText: '北上往 台北車站',
+        stopHint: '樹林火車站 第 1 月台（北上偶數車次）',
+        walkKey: 'shulinTransferWalk',
+        walkMin: 3,
+        rideMin: 18,
+        headwayMin: 14
+      },
+      {
+        type: 'mrt',
+        displayName: '淡水信義線 R',
+        lineClass: 'mrt-r',
+        directionText: '往 淡水／北投（民權西路下）',
+        stopHint: '台北車站轉紅線 3 站即達',
+        walkMin: 4,
+        rideMin: 6,
+        headwayMin: 4
+      }
+    ]
+  },
+  {
+    id: 'out_mq_843_bl_r',
+    destId: 'minquan',
+    origins: ['家樂福公司', '文林國小潭興街'],
+    title: '843 → 亞東醫院 → 板南轉紅線',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'bus',
+        busKey: '843',
+        direction: 0,
+        stopName: '家樂福公司',
+        displayName: '843',
+        lineClass: 'bus',
+        directionText: '往 捷運府中站',
+        avoidText: '非往樹林藝文綜合行政大樓',
+        stopHint: '家樂福公司往板橋側站牌',
+        walkKey: 'homeToBusStopWalk',
+        walkMin: 2,
+        rideMin: 16,
+        headwayMin: 30
+      },
+      {
+        type: 'mrt',
+        displayName: '板南 BL → 紅線 R',
+        lineClass: 'mrt-bl',
+        directionText: '台北車站轉淡水信義線往民權西路',
+        stopHint: '亞東醫院搭板南線至台北車站轉紅線',
+        walkMin: 4,
+        rideMin: 22,
+        headwayMin: 4
+      }
+    ]
+  },
+  {
+    id: 'out_hl_mq_mrt',
+    destId: 'minquan',
+    origins: ['迴龍站'],
+    title: '中和新蘆線直達民權西路',
+    category: 'primary',
+    isBackup: false,
+    legs: [
+      {
+        type: 'mrt',
+        displayName: '中和新蘆線 O',
+        lineClass: 'mrt-o',
+        directionText: '往 南勢角（民權西路下）',
+        stopHint: '捷運迴龍站月台進站',
+        walkMin: 2,
         rideMin: 25,
         headwayMin: 6
       }
@@ -1104,6 +1630,31 @@ export const DEFAULT_PLANS = [
         walkMin: 5,
         rideMin: 22,
         headwayMin: 15
+      }
+    ]
+  },
+  {
+    id: 'out_yd_b37',
+    destId: 'yadong',
+    origins: ['家樂福公司', '文林國小潭興街'],
+    title: '藍37 備案往亞東醫院',
+    category: 'backup_843',
+    isBackup: true,
+    backupFor: ['843'],
+    legs: [
+      {
+        type: 'bus',
+        busKey: '藍37',
+        direction: 0,
+        stopName: '大唐江山',
+        displayName: '藍37',
+        lineClass: 'bus',
+        directionText: '往 萬坪公園／板橋（經亞東醫院）',
+        avoidText: '非往龍壽里',
+        stopHint: '步行至大唐江山／十三公上車',
+        walkMin: 6,
+        rideMin: 24,
+        headwayMin: 18
       }
     ]
   }

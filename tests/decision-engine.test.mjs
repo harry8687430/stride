@@ -357,5 +357,51 @@ test('10. Destination pills sort by selection frequency while pushing current-or
   assert.equal(fromTpe[fromTpe.length - 1].id, 'tpe');
 });
 
+test('11. Major OD pairs always return >= 2 plans and fastest vs least_walk differentiate', () => {
+  const snap = buildDemoSnapshot({ weatherPreset: 'comfort' }, FIXED_NOW);
+  const pairs = [
+    ['家樂福公司', 'tpe'],
+    ['家樂福公司', 'xingtian'],
+    ['家樂福公司', 'zhongxiao'],
+    ['家樂福公司', 'minquan'],
+    ['家樂福公司', 'yadong'],
+    ['文林國小潭興街', 'zhongxiao'],
+    ['文林國小潭興街', 'minquan'],
+    ['行天宮站', 'home'],
+    ['民權西路站', 'home'],
+    ['迴龍站', 'home'],
+    ['樹林火車站', 'tpe'],
+    ['亞東醫院站', 'tpe']
+  ];
+  for (const [origin, destId] of pairs) {
+    const res = evaluateAndRankPlans(DEFAULT_PLANS, snap, {
+      origin,
+      destId,
+      strategy: 'fastest',
+      showBackup: false,
+      nowDate: FIXED_NOW
+    });
+    assert.ok(res.ranked.length >= 2, `Expected >= 2 plans for ${origin} -> ${destId}, got ${res.ranked.length}`);
+  }
+
+  // Strategy differentiation: when 843/985 are slow/missed, fastest picks 858->TRA->BL (9m walk) while least_walk picks 985/843 (5m walk)
+  const slowBusSnap = buildDemoSnapshot({ miss843: true, weatherPreset: 'comfort' }, FIXED_NOW);
+  const fastZx = evaluateAndRankPlans(DEFAULT_PLANS, slowBusSnap, {
+    origin: '家樂福公司',
+    destId: 'zhongxiao',
+    strategy: 'fastest',
+    nowDate: FIXED_NOW
+  }).ranked;
+  const walkZx = evaluateAndRankPlans(DEFAULT_PLANS, slowBusSnap, {
+    origin: '家樂福公司',
+    destId: 'zhongxiao',
+    strategy: 'least_walk',
+    nowDate: FIXED_NOW
+  }).ranked;
+  assert.equal(fastZx[0].id, 'out_zx_858_tra_bl');
+  assert.equal(walkZx[0].id, 'out_zx_985_o');
+});
+
+
 
 

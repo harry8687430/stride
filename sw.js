@@ -1,4 +1,4 @@
-const CACHE_NAME = 'commute-shulin-shell-v4';
+const CACHE_NAME = 'commute-shulin-shell-v5';
 
 const APP_SHELL = [
   './',

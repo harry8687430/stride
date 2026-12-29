@@ -169,8 +169,11 @@ export function evaluatePlan(plan, snapshot, options = {}) {
   }
 
   const legResults = plan.legs.map((leg, idx) => {
-    const walk = leg.walkKey && Number.isFinite(Number(walkOverrides[leg.walkKey]))
-      ? Number(walkOverrides[leg.walkKey])
+    const effectiveWalkKey = (options.origin === '文林國小潭興街' && leg.walkKey === 'homeToBusStopWalk')
+      ? 'wenlinToHomeWalk'
+      : leg.walkKey;
+    const walk = effectiveWalkKey && Number.isFinite(Number(walkOverrides[effectiveWalkKey]))
+      ? Number(walkOverrides[effectiveWalkKey])
       : (Number(leg.walkMin) || 0);
     const extraWalk = leg.extraWalkKey && Number.isFinite(Number(walkOverrides[leg.extraWalkKey]))
       ? Number(walkOverrides[leg.extraWalkKey])
@@ -503,11 +506,13 @@ export function rankPlans(evaluated, { strategy = 'fastest', weatherInfo = null,
 
 export function evaluateAndRankPlans(plans, snapshot, { origin, destId, strategy, walkOverrides, showBackup = true, nowDate = new Date() } = {}) {
   const weatherInfo = classifyWeather(snapshot?.weather);
-  let matching = plans.filter((p) => p.destId === destId && p.origins.includes(origin));
+  const allMatching = plans.filter((p) => p.destId === destId && p.origins.includes(origin));
+  let matching = allMatching;
   if (!showBackup) {
-    matching = matching.filter((p) => !p.isBackup);
+    const primaries = allMatching.filter((p) => !p.isBackup);
+    matching = primaries.length >= 2 ? primaries : allMatching;
   }
-  const evaluated = matching.map((p) => evaluatePlan(p, snapshot, { walkOverrides, weatherInfo, nowDate }));
+  const evaluated = matching.map((p) => evaluatePlan(p, snapshot, { origin, walkOverrides, weatherInfo, nowDate }));
   return {
     weatherInfo,
     ranked: rankPlans(evaluated, { strategy, weatherInfo, snapshot })
