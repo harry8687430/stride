@@ -7,7 +7,9 @@ import {
   loadCachedToken,
   saveCachedToken,
   clearCachedToken,
-  addQuotaCalls
+  addQuotaCalls,
+  loadCachedTraTimetable,
+  saveCachedTraTimetable
 } from './storage.js';
 
 const TDX_TOKEN_URL = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token';
@@ -198,6 +200,120 @@ export function parseTdxTraLiveBoard(payload, nowDate = new Date()) {
     result[sid].north.sort((a, b) => a.effectiveDepMin - b.effectiveDepMin);
   }
   return result;
+}
+
+/**
+ * Parse TDX TRA v3 DailyStationTimetable/Today into { [stationId]: { south: [...], north: [...] } }
+ */
+export function parseTdxTraTimetable(payload) {
+  const result = {
+    '1000': { south: [], north: [] },
+    '1020': { south: [], north: [] },
+    '1040': { south: [], north: [] }
+  };
+  const blocks = Array.isArray(payload)
+    ? payload
+    : (Array.isArray(payload?.StationTimetables) ? payload.StationTimetables : []);
+
+  for (const block of blocks) {
+    const stationId = String(block?.StationID || '');
+    if (!stationId) continue;
+    if (!result[stationId]) result[stationId] = { south: [], north: [] };
+
+    const blockDir = block?.Direction;
+    const rows = Array.isArray(block?.TimeTables) ? block.TimeTables : [];
+    for (const row of rows) {
+      const trainNo = String(row?.TrainNo || '');
+      if (!trainNo) continue;
+      const numericNo = Number.parseInt(trainNo, 10);
+      let dirKey = null;
+      if (blockDir === 1 || blockDir === '1') {
+        dirKey = 'south';
+      } else if (blockDir === 0 || blockDir === '0') {
+        dirKey = 'north';
+      } else if (Number.isFinite(numericNo)) {
+        dirKey = numericNo % 2 === 1 ? 'south' : 'north';
+      }
+      if (!dirKey) continue;
+
+      const scheduledTime = row?.DepartureTime || row?.ArrivalTime || '';
+      if (parseTimeStrToMinutes(scheduledTime) === null) continue;
+      const trainType = row?.TrainTypeName?.Zh_tw || row?.TrainTypeName || '列車';
+      const endingStation = row?.EndingStationName?.Zh_tw || row?.EndingStationName || '';
+
+      if (!result[stationId][dirKey].some((t) => t.trainNo === trainNo)) {
+        result[stationId][dirKey].push({
+          trainNo,
+          trainType,
+          endingStation,
+          scheduledTime: scheduledTime.slice(0, 5)
+        });
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * Merge today's cached station timetable with live StationLiveBoard DelayTime.
+ * Filters 1000/1020 southbound to trains that also stop at Shulin (1040),
+ * and 1040/1020 northbound to trains that also stop at Taipei (1000).
+ */
+export function mergeTraTimetableWithLive(timetableMap, liveMap, nowDate = new Date()) {
+  if (!timetableMap) return liveMap;
+  const nowMins = taipeiMinutesOfDay(nowDate);
+  const shulinSouthSet = new Set((timetableMap['1040']?.south || []).map((t) => t.trainNo));
+  const tpeNorthSet = new Set((timetableMap['1000']?.north || []).map((t) => t.trainNo));
+
+  const merged = {
+    '1000': { south: [], north: [] },
+    '1020': { south: [], north: [] },
+    '1040': { south: [], north: [] }
+  };
+
+  for (const sid of Object.keys(merged)) {
+    for (const dirKey of ['south', 'north']) {
+      const liveList = liveMap?.[sid]?.[dirKey] || [];
+      const liveByTrain = new Map(liveList.map((t) => [t.trainNo, t]));
+      const schedList = timetableMap?.[sid]?.[dirKey] || [];
+      const seen = new Set();
+
+      for (const item of schedList) {
+        if (dirKey === 'south' && (sid === '1000' || sid === '1020') && shulinSouthSet.size > 0 && !shulinSouthSet.has(item.trainNo)) {
+          continue;
+        }
+        if (dirKey === 'north' && (sid === '1040' || sid === '1020') && tpeNorthSet.size > 0 && !tpeNorthSet.has(item.trainNo)) {
+          continue;
+        }
+        const schedMins = parseTimeStrToMinutes(item.scheduledTime);
+        if (schedMins === null) continue;
+        const live = liveByTrain.get(item.trainNo);
+        const delayMin = live ? live.delayMin : 0;
+        const baseDiff = diffMinutesFromNow(schedMins, nowMins);
+        const effectiveDepMin = baseDiff + delayMin;
+        if (effectiveDepMin < -2) continue;
+
+        seen.add(item.trainNo);
+        merged[sid][dirKey].push({
+          trainNo: item.trainNo,
+          trainType: live?.trainType || item.trainType,
+          endingStation: live?.endingStation || item.endingStation,
+          scheduledTime: item.scheduledTime,
+          delayMin,
+          effectiveDepMin: Math.max(0, effectiveDepMin),
+          platform: live?.platform || ''
+        });
+      }
+
+      for (const live of liveList) {
+        if (!seen.has(live.trainNo)) {
+          merged[sid][dirKey].push(live);
+        }
+      }
+      merged[sid][dirKey].sort((a, b) => a.effectiveDepMin - b.effectiveDepMin);
+    }
+  }
+  return merged;
 }
 
 /**
@@ -433,6 +549,14 @@ function buildTraPath() {
   return `/v3/Rail/TRA/StationLiveBoard?${qs.toString()}`;
 }
 
+function buildTraTimetablePath() {
+  const qs = new URLSearchParams({
+    $filter: "StationID eq '1000' or StationID eq '1020' or StationID eq '1040'",
+    $format: 'JSON'
+  });
+  return `/v3/Rail/TRA/DailyStationTimetable/Today?${qs.toString()}`;
+}
+
 function buildYouBikePath() {
   const uids = Object.values(YOUBIKE_STATIONS).map((s) => `StationUID eq '${s.uid}'`).join(' or ');
   const qs = new URLSearchParams({
@@ -452,7 +576,7 @@ function formatCorsHint(err) {
 }
 
 /**
- * Strictly manual-only refresh: at most 4 merged calls in parallel via Promise.allSettled.
+ * Strictly manual-only refresh: at most 4 merged calls in parallel (plus 1/day cached TRA timetable).
  */
 export async function refreshAllLiveData(creds, previousSnapshot = null) {
   const nowDate = new Date();
@@ -473,9 +597,13 @@ export async function refreshAllLiveData(creds, previousSnapshot = null) {
     }
   }
 
+  let cachedTimetable = loadCachedTraTimetable(nowDate);
   const tasks = {
     bus: token ? fetchTdxJson(buildBusFilterPath(), creds, token) : Promise.reject(new Error('跳過公車')),
     tra: token ? fetchTdxJson(buildTraPath(), creds, token) : Promise.reject(new Error('跳過台鐵')),
+    traTimetable: (token && !cachedTimetable)
+      ? fetchTdxJson(buildTraTimetablePath(), creds, token)
+      : Promise.resolve(null),
     youbike: token ? fetchTdxJson(buildYouBikePath(), creds, token) : Promise.reject(new Error('跳過 YouBike')),
     weather: hasCwa
       ? fetchWithTimeout(buildCwaUrl(creds.cwaApiKey, creds.proxyBaseUrl)).then(async (r) => {
@@ -491,7 +619,7 @@ export async function refreshAllLiveData(creds, previousSnapshot = null) {
   const mapResult = Object.fromEntries(keys.map((k, i) => [k, settled[i]]));
 
   let busMap = previousSnapshot?.busMap || {};
-  let traMap = previousSnapshot?.traMap || { '1000': { south: [], north: [] }, '1040': { south: [], north: [] } };
+  let traMap = previousSnapshot?.traMap || { '1000': { south: [], north: [] }, '1020': { south: [], north: [] }, '1040': { south: [], north: [] } };
   let youbikeMap = previousSnapshot?.youbikeMap || {};
   let weather = previousSnapshot?.weather || null;
   let anySuccess = false;
@@ -503,8 +631,17 @@ export async function refreshAllLiveData(creds, previousSnapshot = null) {
     partialErrors.push(`公車：${formatCorsHint(mapResult.bus.reason)}`);
   }
 
+  if (mapResult.traTimetable.status === 'fulfilled' && mapResult.traTimetable.value) {
+    cachedTimetable = parseTdxTraTimetable(mapResult.traTimetable.value);
+    saveCachedTraTimetable(cachedTimetable, nowDate);
+  }
+
   if (mapResult.tra.status === 'fulfilled') {
-    traMap = parseTdxTraLiveBoard(mapResult.tra.value, nowDate);
+    const liveTra = parseTdxTraLiveBoard(mapResult.tra.value, nowDate);
+    traMap = mergeTraTimetableWithLive(cachedTimetable, liveTra, nowDate);
+    anySuccess = true;
+  } else if (cachedTimetable) {
+    traMap = mergeTraTimetableWithLive(cachedTimetable, { '1000': { south: [], north: [] }, '1020': { south: [], north: [] }, '1040': { south: [], north: [] } }, nowDate);
     anySuccess = true;
   } else if (token) {
     partialErrors.push(`台鐵：${formatCorsHint(mapResult.tra.reason)}`);

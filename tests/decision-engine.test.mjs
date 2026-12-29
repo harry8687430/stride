@@ -10,6 +10,8 @@ import {
 import {
   parseTdxBusEstimates,
   parseTdxTraLiveBoard,
+  parseTdxTraTimetable,
+  mergeTraTimetableWithLive,
   parseTdxYouBike,
   parseCwaForecast,
   buildDemoSnapshot,
@@ -430,6 +432,54 @@ test('12. Bus parser extracts Estimates[] 2nd bus and decision engine uses next-
   assert.match(ev.legResults[1].statusText, /僅差 2 分/);
   assert.match(ev.legResults[1].statusText, /46 分後來/);
 });
+
+test('13. TRA DailyStationTimetable merges live DelayTime and filters trains that stop at Shulin', () => {
+  const timetablePayload = {
+    StationTimetables: [
+      {
+        StationID: '1000',
+        Direction: 1,
+        TimeTables: [
+          { TrainNo: '123', TrainTypeName: { Zh_tw: '自強' }, DepartureTime: '10:08' }, // skips Shulin
+          { TrainNo: '1181', TrainTypeName: { Zh_tw: '區間車' }, DepartureTime: '10:12' }, // stops at Shulin
+          { TrainNo: '1183', TrainTypeName: { Zh_tw: '區間車' }, DepartureTime: '10:26' }  // stops at Shulin
+        ]
+      },
+      {
+        StationID: '1040',
+        Direction: 1,
+        TimeTables: [
+          { TrainNo: '1181', TrainTypeName: { Zh_tw: '區間車' }, DepartureTime: '10:30' },
+          { TrainNo: '1183', TrainTypeName: { Zh_tw: '區間車' }, DepartureTime: '10:44' }
+        ]
+      }
+    ]
+  };
+  const livePayload = {
+    StationLiveBoards: [
+      {
+        StationID: '1000',
+        TrainNo: '1181',
+        TrainTypeName: { Zh_tw: '區間車' },
+        Direction: 1,
+        ScheduledDepartureTime: '10:12:00',
+        DelayTime: 3
+      }
+    ]
+  };
+
+  const tt = parseTdxTraTimetable(timetablePayload);
+  const live = parseTdxTraLiveBoard(livePayload, FIXED_NOW);
+  const merged = mergeTraTimetableWithLive(tt, live, FIXED_NOW);
+
+  // Train 123 (doesn't stop at Shulin) is filtered out; 1181 (+3m delay -> 15m) and 1183 (26m) remain
+  assert.equal(merged['1000'].south.length, 2);
+  assert.equal(merged['1000'].south[0].trainNo, '1181');
+  assert.equal(merged['1000'].south[0].delayMin, 3);
+  assert.equal(merged['1000'].south[0].effectiveDepMin, 15);
+  assert.equal(merged['1000'].south[1].trainNo, '1183');
+});
+
 
 
 

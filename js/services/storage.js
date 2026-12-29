@@ -9,7 +9,8 @@ const STORAGE_KEYS = {
   token: 'commute_shulin_tdx_token_v1',
   quota: 'commute_shulin_quota_v1',
   snapshot: 'commute_shulin_snapshot_v1',
-  trip: 'commute_shulin_active_trip_v1'
+  trip: 'commute_shulin_active_trip_v1',
+  traTimetable: 'commute_shulin_tra_timetable_v1'
 };
 
 export function taipeiDateKey(now = new Date()) {
@@ -225,4 +226,17 @@ export function importSafeConfig(jsonText, currentPrefs) {
     next.showBackup = parsed.showBackup;
   }
   return next;
+}
+
+export function loadCachedTraTimetable(now = new Date()) {
+  const cached = readJson(STORAGE_KEYS.traTimetable, null);
+  if (!cached || cached.dateKey !== taipeiDateKey(now) || !cached.data) return null;
+  return cached.data;
+}
+
+export function saveCachedTraTimetable(data, now = new Date()) {
+  writeJson(STORAGE_KEYS.traTimetable, {
+    dateKey: taipeiDateKey(now),
+    data
+  });
 }
